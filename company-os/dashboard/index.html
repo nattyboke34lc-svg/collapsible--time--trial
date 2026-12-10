@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexaful Company OS</title>
+<style>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#17243a;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.top{background:#fff;border-bottom:1px solid #e2e8f0;padding:22px max(20px,calc((100% - 1100px)/2))}.top small{color:#54708f;letter-spacing:.12em;font-weight:700}.top h1{margin:7px 0 3px;font-size:25px}.top p{margin:0;color:#64748b}.wrap{max-width:1100px;margin:25px auto;padding:0 18px}.notice{background:#fff8e8;border:1px solid #f3dfae;padding:12px 15px;border-radius:12px;color:#76531b;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px;margin:18px 0}.card{background:white;border:1px solid #e4eaf2;border-radius:14px;padding:17px;box-shadow:0 3px 12px #102b4b08}.card h3{margin:0 0 7px;font-size:15px}.muted{color:#6b7d91;font-size:13px;line-height:1.5}.section{margin-top:24px}.section h2{font-size:18px}.form{display:grid;grid-template-columns:1fr 180px;gap:9px}.form input,.form select,.form textarea{font:inherit;border:1px solid #d8e1ed;border-radius:9px;padding:11px;background:white}.form textarea{grid-column:1/-1;min-height:75px}.form button,button{border:0;border-radius:9px;background:#2563eb;color:white;padding:11px 15px;font-weight:650;cursor:pointer}.form button{grid-column:1/-1}.secondary{background:#e9eff8;color:#24415f}.task{padding:13px 0;border-bottom:1px solid #edf1f6}.task strong{display:block}.tag{font-size:11px;background:#edf4ff;color:#2457a5;padding:4px 8px;border-radius:20px}.result{white-space:pre-wrap;background:#f7f9fc;border-radius:10px;padding:12px;margin-top:8px;font-size:13px;line-height:1.55}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:560px){.form{grid-template-columns:1fr}.form textarea,.form button{grid-column:auto}.row{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header class="top"><small>NEXAFUL SYSTEMS / INTERNAL WORKSPACE</small><h1>Company OS</h1><p>Seven departments. One shared operating system. Human approval stays in control.</p></header>
+<main class="wrap">
+<div class="notice"><b>Prototype boundary:</b> These are rule-based agents, not LLMs. They create structured drafts only. Nothing is published, purchased, deployed or sent externally.</div>
+<section class="section"><div class="row"><h2>Leadership team</h2><span class="tag">COLLAPSIBLE TIME WORKSPACE</span></div><div id="agents" class="grid"></div></section>
+<section class="section card"><h2>Create a task</h2><p class="muted">Describe an outcome. The CEO routes it to the relevant department, or select one directly.</p>
+<form id="taskForm" class="form"><input id="title" placeholder="Task title" required maxlength="160"><select id="department"><option value="ceo">CEO / General</option><option value="founder">Founder / Vision</option><option value="cfo">CFO / Finance</option><option value="coo">COO / Operations</option><option value="cmo">CMO / Marketing</option><option value="cto">CTO / Technology</option><option value="board">Board / Governance</option></select><textarea id="description" placeholder="Context, desired result and any constraints..."></textarea><button type="submit">Add task</button></form></section>
+<section class="section card"><div class="row"><h2>Task queue</h2><button id="run" type="button">Run pending tasks</button></div><div id="tasks" class="muted">Loading tasks...</div></section>
+<section class="section card"><div class="row"><h2>Latest agent output</h2><button id="refresh" class="secondary" type="button">Refresh</button></div><div id="memory" class="muted">No agent outputs yet.</div></section>
+<section class="section card"><h2>Audit trail</h2><div id="audit" class="muted">Loading...</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function api(path,options={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...options});const data=await r.json();if(!r.ok)throw new Error(data.error||'Request failed');return data}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refresh(){
+ const [agents,tasks,memory,audit]=await Promise.all([api('/api/agents'),api('/api/tasks'),api('/api/memory'),api('/api/audit')]);
+ $('agents').innerHTML=agents.map(a=>'<article class="card"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.mission)+'</div></article>').join('');
+ $('tasks').innerHTML=tasks.length?tasks.map(t=>'<div class="task"><div class="row"><div><strong>'+esc(t.title)+'</strong><span class="muted">'+esc(t.description)+'</span></div><span class="tag">'+esc(t.status.replaceAll('_',' '))+'</span></div><div class="muted">#'+t.id+' · '+esc(t.department)+'</div>'+(t.status==='pending'?'<div class="actions"><button class="secondary" onclick="runOne('+t.id+')">Run this task</button></div>':'')+'</div>').join(''):'No tasks yet. Add your first task above.';
+ $('memory').innerHTML=memory.length?memory.slice(0,5).map(m=>{let v;try{v=JSON.parse(m.content)}catch{v=m.content}return '<div class="result"><b>'+esc(v.agent_title||m.category)+'</b> · '+esc(v.deliverable||'Shared memory')+'\n'+esc((v.recommendation||[]).join('\n'))+'</div>'}).join(''):'No agent outputs yet.';
+ $('audit').innerHTML=audit.slice(0,8).map(a=>'<div class="task"><b>'+esc(a.actor)+' · '+esc(a.action)+'</b><div class="muted">'+esc(a.created_at)+' · '+esc(a.details)+'</div></div>').join('')||'No events yet.';
+}
+async function runOne(id){try{const r=await api('/api/run',{method:'POST',body:JSON.stringify({task_id:id})});alert(r.deliverable+' prepared for human review.');await refresh()}catch(e){alert(e.message)}}
+$('taskForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/tasks',{method:'POST',body:JSON.stringify({title:$('title').value,department:$('department').value,description:$('description').value})});$('taskForm').reset();await refresh()}catch(err){alert(err.message)}});
+$('run').addEventListener('click',async()=>{try{const r=await api('/api/run',{method:'POST',body:'{}'});alert(r.length+' task(s) processed.');await refresh()}catch(e){alert(e.message)}});
+$('refresh').addEventListener('click',refresh);refresh().catch(e=>$('tasks').textContent=e.message);
+</script></body></html>
