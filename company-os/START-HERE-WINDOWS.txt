@@ -1,0 +1,15 @@
+NEXAFUL COMPANY OS - QUICK START
+
+1. Install Python 3.10 or newer.
+2. Open Command Prompt or PowerShell.
+3. Change directory into the downloaded repository's company-os folder.
+4. Run: py -m company_os.app
+5. Open: http://127.0.0.1:8765
+6. Add a task, choose a department, and click Run pending tasks.
+7. Outputs are drafts for your review. Nothing is automatically published or purchased.
+8. Stop the server with Ctrl+C.
+
+To run tests:
+py -m unittest discover -s tests -v
+
+No API key, paid model or extra Python package is required.
